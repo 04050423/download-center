@@ -987,3 +987,53 @@ body:has(.time-flow) .toast { opacity: 0 !important; visibility: hidden !importa
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* ================= 单一纵向界面：不再左右分栏 ================= */
+@media (min-width: 901px) {
+  .layout { display: flex; flex-direction: column; gap: 12px; }
+
+  .actions-col {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+  }
+  .actions-col .col-title { display: none; }
+  .action-list {
+    flex: 1;
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-right: 4px;
+  }
+  .act-btn {
+    width: auto;
+    flex: 0 0 auto;
+    min-width: 108px;
+    justify-content: center;
+    padding: 8px 10px;
+  }
+  .act-btn:hover { transform: translateY(-2px); }
+  .act-btn:active { transform: translateY(0) scale(.98); }
+  .region-mini { width: 220px; flex: 0 0 auto; }
+
+  .center-col { position: relative; flex: 1; display: flex; }
+  .scene { flex: 1; min-height: 280px; }
+  .scene-info { right: auto; width: 52%; }
+  .log-wrap {
+    position: absolute; right: 14px; bottom: 14px; z-index: 5;
+    width: 320px; height: 185px; flex: none;
+    background: rgba(10, 17, 34, .88);
+  }
+
+  .panel-col { flex: 0 0 260px; }
+  .panel-tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .panel-body { padding: 12px 14px; }
+  .kv-grid { grid-template-columns: repeat(4, 1fr); }
+  .ic-grid-4 { grid-template-columns: repeat(8, 1fr); }
+  .ic-grid-3 { grid-template-columns: repeat(6, 1fr); }
+  .item-grid { grid-template-columns: repeat(8, 1fr); }
+  .recipe-grid { grid-template-columns: repeat(4, 1fr); }
+  .shop-grid { grid-template-columns: repeat(4, 1fr); }
+}
