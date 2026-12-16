@@ -907,6 +907,8 @@ body.prestart .app { opacity: 0; }
   transition: background .25s, transform .25s;
 }
 .time-skip:hover { background: rgba(232, 196, 106, .18); transform: translateY(-1px); }
+/* 演出期间不显示存档提示，避免遮住进度点 */
+body:has(.time-flow) .toast { opacity: 0 !important; visibility: hidden !important; }
 .med-halo {
   position: absolute; left: 50%; top: 46%; width: 420px; height: 420px;
   margin: -210px 0 0 -210px; border-radius: 50%; pointer-events: none;
@@ -914,36 +916,52 @@ body.prestart .app { opacity: 0; }
   animation: medPulse 3.2s ease-in-out infinite;
 }
 @keyframes medPulse { 0%, 100% { transform: scale(.9); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
+.flow-rings {
+  position: absolute; left: 50%; top: 46%; width: 260px; height: 260px;
+  margin: -130px 0 0 -130px; pointer-events: none;
+}
+.flow-rings i {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 1px solid var(--flow-glow);
+  opacity: .55;
+}
+.flow-rings i:nth-child(1) { animation: flowSpin 9s linear infinite; border-style: dashed; }
+.flow-rings i:nth-child(2) { inset: 24px; animation: flowSpin 6s linear infinite reverse; border-color: rgba(255,255,255,.18); }
+.flow-rings i:nth-child(3) { inset: 52px; animation: flowSpin 4s linear infinite; border-color: var(--flow-glow); border-style: dotted; }
+@keyframes flowSpin { to { transform: rotate(360deg); } }
 .med-seal {
-  width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%;
-  font-family: var(--font-serif); font-size: 52px; color: var(--flow-title);
+  position: relative; width: 108px; height: 108px; display: grid; place-items: center; border-radius: 50%;
+  font-size: 46px; line-height: 1; color: var(--flow-title);
   border: 1px solid var(--line-gold); background: radial-gradient(circle, var(--flow-glow), transparent 70%);
-  box-shadow: 0 0 50px var(--flow-glow);
-  animation: medFloat 4s ease-in-out infinite;
+  box-shadow: 0 0 60px var(--flow-glow), inset 0 0 28px rgba(255,255,255,.08);
+  animation: medFloat 3.6s ease-in-out infinite;
 }
-@keyframes medFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10px) rotate(3deg); } }
-.med-title {
-  font-family: var(--font-serif); font-size: 28px; letter-spacing: 10px;
-  color: var(--flow-title); text-shadow: 0 0 24px var(--flow-glow);
-}
+@keyframes medFloat { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-12px) scale(1.05); } }
 .med-date {
-  font-family: var(--font-serif); font-size: 20px; letter-spacing: 4px; color: var(--flow-date);
-  min-height: 30px; text-shadow: 0 0 18px var(--flow-glow);
+  position: absolute; bottom: 19%;
+  font-size: 11px; letter-spacing: 2px; color: var(--txt-3);
+  min-height: 16px; text-shadow: 0 0 12px var(--flow-glow);
 }
 .med-date.tick { animation: medTick .5s cubic-bezier(.22, 1, .36, 1); }
-@keyframes medTick { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
-.med-dots { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 340px; }
+@keyframes medTick { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; transform: none; } }
+.med-dots {
+  position: absolute; bottom: 14%;
+  display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; max-width: 320px;
+}
 .med-dots i {
-  width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line-gold);
+  width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22);
   background: rgba(255, 255, 255, .05); transition: background .35s, box-shadow .35s, transform .35s;
 }
-.med-dots i.on { background: var(--gold); box-shadow: 0 0 16px var(--flow-glow); transform: scale(1.25); }
-.med-hint { font-size: 12px; color: var(--txt-3); letter-spacing: 2px; }
-.med-gain, .time-gain {
-  margin-top: 8px; font-family: var(--font-serif); font-size: 34px; font-weight: bold;
-  color: var(--flow-title); text-shadow: 0 0 26px var(--flow-glow); opacity: 0;
+.med-dots i.on { background: var(--gold); box-shadow: 0 0 16px var(--flow-glow); transform: scale(1.35); }
+.time-gain {
+  position: absolute; top: calc(46% + 90px);
+  font-size: 22px; font-weight: 600; letter-spacing: 1px;
+  color: var(--flow-title); text-shadow: 0 0 24px var(--flow-glow); opacity: 0;
 }
-.time-gain.bad { color: #e58a8a; text-shadow: 0 0 26px rgba(229, 122, 125, .55); }
+.time-gain.bad { color: #e58a8a; text-shadow: 0 0 24px rgba(229, 122, 125, .55); }
+@media (prefers-reduced-motion: reduce) {
+  .flow-rings i, .med-seal, .med-halo { animation: none; }
+}
 
 /* ================= 自适应 ================= */
 @media (max-width: 1180px) {

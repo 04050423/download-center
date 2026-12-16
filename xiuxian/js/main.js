@@ -28,19 +28,19 @@
     4: ['疗伤诀'], 5: ['御剑术'], 6: ['五雷正法'], 7: ['疗伤诀']
   };
 
-  /* 所有耗时行动共用一套逐日推进演出 */
+  /* 所有耗时行动共用一套逐日推进演出：动画为主，文字只做提示 */
   const TIME_FLOW = {
-    meditate:    { days: 3, theme: 'meditate', seal: '闭', title: '闭 关 三 日', hint: '灵气运转，静心吐纳…' },
-    herb:        { days: 1, theme: 'herb',     seal: '采', title: '踏 山 采 药', hint: '循着灵气，寻访药草…' },
-    mine:        { days: 1, theme: 'mine',     seal: '矿', title: '凿 山 取 矿', hint: '铁锤落下，石屑纷飞…' },
-    rest:        { days: 1, theme: 'rest',     seal: '息', title: '调 息 一 日', hint: '静养气血，缓缓回复…' },
-    hunt:        { days: 3, theme: 'hunt',     seal: '历', title: '外 出 历 练', hint: '穿行山野，寻访妖踪…' },
-    explore:     { days: 7, theme: 'explore',  seal: '秘', title: '深 入 秘 境', hint: '机关重重，步步谨慎…' },
-    alchemy:     { days: 1, theme: 'craft',    seal: '丹', title: '开 炉 炼 丹', hint: '火候渐起，静待丹成…' },
-    forge:       { days: 2, theme: 'craft',    seal: '器', title: '淬 炼 法 器', hint: '炉火不熄，反复捶打…' },
-    enhance:     { days: 2, theme: 'craft',    seal: '锻', title: '强 化 法 宝', hint: '灵力注入，细细打磨…' },
-    breakthrough:{ days: 1, theme: 'break',    seal: '破', title: '静 心 突 破', hint: '凝神聚气，冲击关隘…' },
-    tribulation: { days: 7, theme: 'trib',     seal: '劫', title: '渡 劫 七 日', hint: '天云汇聚，静候雷来…' }
+    meditate:    { days: 3, theme: 'meditate', icon: '🧘' },
+    herb:        { days: 1, theme: 'herb',     icon: '🌿' },
+    mine:        { days: 1, theme: 'mine',     icon: '⛏️' },
+    rest:        { days: 1, theme: 'rest',     icon: '🌙' },
+    hunt:        { days: 3, theme: 'hunt',     icon: '⚔️' },
+    explore:     { days: 7, theme: 'explore',  icon: '🗺️' },
+    alchemy:     { days: 1, theme: 'craft',    icon: '🔥' },
+    forge:       { days: 2, theme: 'craft',    icon: '⚒️' },
+    enhance:     { days: 2, theme: 'craft',    icon: '💠' },
+    breakthrough:{ days: 1, theme: 'break',    icon: '⬆️' },
+    tribulation: { days: 7, theme: 'trib',     icon: '⚡' }
   };
 
   /* 图像版：区域 -> 场景大图 */
@@ -623,9 +623,9 @@
 
         if (cfg && cfg.days > 0) {
           let result = '';
-          if (id === 'meditate') result = '修为 +' + res.gain;
-          else if (id === 'rest') result = '气血充盈';
-          else if (res && res.qty) result = '+' + res.qty + ' ' + res.item;
+          if (id === 'meditate') result = '✨ +' + res.gain;
+          else if (id === 'rest') result = '💚';
+          else if (res && res.qty) result = gIcon(res.item) + ' +' + res.qty;
           await playDayFlow(startTotal, cfg.days, Object.assign({}, cfg, { result: result }));
         }
 
@@ -703,13 +703,14 @@
     const dots = new Array(days).fill('<i></i>').join('');
     wrap.innerHTML =
       '<div class="med-halo"></div>' +
+      '<div class="flow-rings"><i></i><i></i><i></i></div>' +
       '<button class="time-skip" type="button">跳过 ›</button>' +
-      '<div class="med-seal">' + esc(opts.seal || '时') + '</div>' +
-      '<div class="med-title">' + esc(opts.title || '时 光 推 进') + '</div>' +
+      '<div class="med-seal">' + esc(opts.icon || '◈') + '</div>' +
       '<div class="med-date"></div>' +
-      '<div class="med-dots">' + dots + '</div>' +
-      '<div class="med-hint">' + esc(opts.hint || '岁月流转…') + '</div>';
+      '<div class="med-dots">' + dots + '</div>';
     document.body.appendChild(wrap);
+    const toastEl = document.querySelector('.toast');
+    if (toastEl) toastEl.classList.remove('show');
     wrap.querySelector('.time-skip').addEventListener('click', function () { A.requestSkip(); });
     await A.fadeIn(wrap, 320);
 
@@ -825,21 +826,14 @@
         syncSpeedUI(A.speed);
 
         let result;
-        if (act === 'enhance') result = r.success ? '强化 +' + r.level : '强化未成';
-        else result = r.success ? '炼制成功' : (r.blast ? '炸炉' : '炼制失败');
+        if (act === 'enhance') result = r.success ? '💠 +' + r.level : '💢';
+        else result = r.success ? '✅ +1' : (r.blast ? '💥' : '💢');
         await playDayFlow(startTotal, cfg.days, Object.assign({}, cfg, { result: result, bad: !r.success }));
 
         learnTechniqueItems();
         saveGame();
         renderAll();
-        if (act === 'enhance') {
-          if (!r.success) A.banner('强化失败', '#c86a6a');
-        } else if (r.success) {
-          A.banner('炼制成功 · ' + id, '#e8c46a');
-        } else if (r.blast) {
-          A.flash('#8b1a1a', 240);
-          A.banner('炸炉', '#c86a6a');
-        }
+        if (act !== 'enhance' && r.blast) A.flash('#8b1a1a', 240);
       } catch (e) {
         console.error('[craft]', e);
         toast('行动出错，请查看控制台');
