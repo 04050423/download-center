@@ -964,40 +964,28 @@ body:has(.time-flow) .toast { opacity: 0 !important; visibility: hidden !importa
 }
 
 /* ================= 自适应 ================= */
-@media (max-width: 1180px) {
-  .layout { grid-template-columns: 168px minmax(300px, 1fr) 290px; }
+@media (max-width: 1180px) and (min-width: 901px) {
   .top-meta { grid-template-columns: repeat(2, auto); gap: 7px 14px; }
   .top-stats { gap: 9px; }
   .hero-figure { width: 40%; }
-  .scene-desc { max-width: 52%; }
-  .fighter-figure { height: 170px; }
-}
-@media (max-width: 900px) {
-  body { overflow: auto; }
-  .app { height: auto; min-height: 100vh; }
-  .topbar { flex-wrap: wrap; }
-  .top-stats { order: 3; flex-basis: 100%; }
-  .layout { display: flex; flex-direction: column; }
-  .actions-col, .panel-col { max-height: none; }
-  .action-list { display: grid; grid-template-columns: repeat(2, 1fr); }
-  .panel-body { max-height: 420px; }
-  .log-wrap { height: 340px; flex: none; }
-  .bottombar { flex-wrap: wrap; }
+  .act-btn { min-width: 90px; }
+  .region-mini { width: 170px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
-/* ================= 单一纵向界面：不再左右分栏 ================= */
+/* ================= 一屏布局：行动横排 + 常驻视图切换 + 场景/面板共用舞台 ================= */
 @media (min-width: 901px) {
-  .layout { display: flex; flex-direction: column; gap: 12px; }
+  .app { height: 100vh; height: 100dvh; gap: 10px; padding: 12px 18px 10px; }
+  .layout { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
 
   .actions-col {
     flex: 0 0 auto;
     flex-direction: row;
     align-items: center;
     gap: 10px;
-    padding: 8px 10px;
+    padding: 6px 10px;
   }
   .actions-col .col-title { display: none; }
   .action-list {
@@ -1010,30 +998,127 @@ body:has(.time-flow) .toast { opacity: 0 !important; visibility: hidden !importa
   .act-btn {
     width: auto;
     flex: 0 0 auto;
-    min-width: 108px;
+    min-width: 102px;
     justify-content: center;
-    padding: 8px 10px;
+    padding: 7px 10px;
   }
   .act-btn:hover { transform: translateY(-2px); }
   .act-btn:active { transform: translateY(0) scale(.98); }
-  .region-mini { width: 220px; flex: 0 0 auto; }
+  .region-mini { width: 210px; flex: 0 0 auto; }
 
-  .center-col { position: relative; flex: 1; display: flex; }
-  .scene { flex: 1; min-height: 280px; }
-  .scene-info { right: auto; width: 52%; }
+  /* 常驻视图切换栏 */
+  .view-tabs {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: rgba(12, 20, 38, .78);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .view-tabs::-webkit-scrollbar { display: none; }
+  .view-tabs button {
+    flex: 0 0 auto;
+    padding: 6px 13px; border-radius: 8px;
+    border: 1px solid transparent; background: rgba(255, 255, 255, .035);
+    color: var(--txt-3); font-size: 12.5px; white-space: nowrap;
+    transition: color .2s, background .2s, border-color .2s;
+  }
+  .view-tabs button:hover { color: var(--txt); background: rgba(255, 255, 255, .08); }
+  .view-tabs button.on {
+    color: var(--gold-2); font-weight: 600;
+    border-color: var(--line-gold); background: rgba(232, 196, 106, .14);
+  }
+
+  /* 场景与面板共用同一舞台：absolute 叠放，互斥显示，占满剩余高度 */
+  .stage { position: relative; flex: 1 1 auto; min-height: 0; }
+  .view-scene-pane, .view-panel-pane { position: absolute; inset: 0; }
+  body.view-scene .view-panel-pane { display: none; }
+  body.view-panel .view-scene-pane { display: none; }
+
+  .view-scene-pane { display: flex; flex-direction: column; width: 100%; height: 100%; }
+  .scene { flex: 1 1 auto; min-height: 0; }
+  .scene-info { right: auto; width: 50%; }
   .log-wrap {
     position: absolute; right: 14px; bottom: 14px; z-index: 5;
-    width: 320px; height: 185px; flex: none;
+    width: 320px; height: 190px; flex: none;
     background: rgba(10, 17, 34, .88);
   }
 
-  .panel-col { flex: 0 0 260px; }
-  .panel-tabs { flex-wrap: nowrap; overflow-x: auto; }
-  .panel-body { padding: 12px 14px; }
+  .view-panel-pane { display: flex; flex-direction: column; overflow: hidden; }
+  .panel-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 16px; }
+
+  /* 面板内容高密度排布，尽量一屏放下 */
   .kv-grid { grid-template-columns: repeat(4, 1fr); }
   .ic-grid-4 { grid-template-columns: repeat(8, 1fr); }
   .ic-grid-3 { grid-template-columns: repeat(6, 1fr); }
   .item-grid { grid-template-columns: repeat(8, 1fr); }
-  .recipe-grid { grid-template-columns: repeat(4, 1fr); }
-  .shop-grid { grid-template-columns: repeat(4, 1fr); }
+  .tech-grid { grid-template-columns: repeat(6, 1fr); }
+  .skill-grid { grid-template-columns: repeat(6, 1fr); }
+  .equip-grid { grid-template-columns: repeat(8, 1fr); }
+  .recipe-grid { grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .shop-grid { grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .recipe-card { padding: 6px 3px; gap: 3px; }
+  .rc-icon { font-size: 22px; }
+  .rc-ring { width: 28px; height: 28px; }
+  .rc-btn { padding: 3px 0; }
+  .shop-tile { padding: 6px 3px 5px; gap: 2px; }
+  .st-icon { font-size: 21px; }
+}
+
+/* 小屏（含手机）：同样改为一屏视图切换，避免整页上下滚动 */
+@media (max-width: 900px) {
+  html, body { height: 100%; overflow: hidden; }
+  .app { height: 100vh; height: 100dvh; min-height: 0; gap: 8px; padding: 8px; }
+  .topbar { flex-wrap: nowrap; gap: 10px; padding: 8px 10px; }
+  .top-stats { order: 0; flex: 1; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; }
+  .top-meta { display: none; }
+  .brand { min-width: 92px; }
+  .brand-mark { width: 34px; height: 34px; font-size: 19px; }
+  .brand-txt b { font-size: 15px; }
+
+  .layout { display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .actions-col { flex: 0 0 auto; flex-direction: row; align-items: center; padding: 5px 8px; }
+  .actions-col .col-title { display: none; }
+  .action-list { flex: 1; flex-direction: row; overflow-x: auto; overflow-y: hidden; }
+  .act-btn { width: auto; flex: 0 0 auto; min-width: 88px; justify-content: center; padding: 7px 8px; }
+  .region-mini { display: none; }
+
+  .view-tabs { flex: 0 0 auto; display: flex; gap: 5px; padding: 5px 8px; overflow-x: auto; scrollbar-width: none; }
+  .view-tabs::-webkit-scrollbar { display: none; }
+  .view-tabs button { flex: 0 0 auto; padding: 6px 12px; font-size: 12.5px; }
+  .view-tabs button.on { color: var(--gold-2); background: rgba(232, 196, 106, .14); border-color: var(--line-gold); }
+
+  .stage { position: relative; flex: 1 1 auto; min-height: 0; }
+  .view-scene-pane, .view-panel-pane { position: absolute; inset: 0; }
+  body.view-scene .view-panel-pane { display: none; }
+  body.view-panel .view-scene-pane { display: none; }
+  .view-scene-pane { display: flex; flex-direction: column; }
+  .scene { flex: 1; min-height: 0; }
+  .scene-tag { font-size: 24px; }
+  .scene-desc { display: none; }
+  .scene-info { right: auto; width: 66%; padding: 14px; }
+  .hero-figure { width: 42%; }
+  .log-wrap { position: absolute; right: 8px; bottom: 8px; z-index: 5; width: 210px; height: 150px; }
+  .view-panel-pane { display: flex; flex-direction: column; overflow: hidden; }
+  .panel-body { flex: 1; min-height: 0; overflow-y: auto; padding: 10px; }
+  .ic-grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .ic-grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .item-grid { grid-template-columns: repeat(4, 1fr); }
+  .tech-grid { grid-template-columns: repeat(3, 1fr); }
+  .skill-grid { grid-template-columns: repeat(3, 1fr); }
+  .equip-grid { grid-template-columns: repeat(4, 1fr); }
+  .recipe-grid { grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .shop-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .recipe-card { padding: 5px 2px; gap: 2px; }
+  .rc-icon { font-size: 19px; }
+  .rc-ring { width: 24px; height: 24px; }
+  .rc-btn { padding: 2px 0; font-size: 10px; }
+  .mat-chip { font-size: 9px; padding: 1px 2px; }
+  .shop-tile { padding: 5px 2px 4px; gap: 1px; }
+  .st-icon { font-size: 19px; }
+
+  .bottombar { flex: 0 0 auto; flex-wrap: nowrap; gap: 5px; padding: 6px 8px; }
+  .bottombar .foot-btn, .bottombar .foot-toggle span { font-size: 11px; }
 }

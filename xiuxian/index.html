@@ -7,7 +7,7 @@
 <title>凡人修仙 · 图像版</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
-<body class="prestart">
+<body class="prestart view-scene">
 <canvas id="fxCanvas" aria-hidden="true"></canvas>
 
 <!-- 全局场景底图（随区域切换） -->
@@ -52,7 +52,7 @@
     </div>
   </header>
 
-  <!-- ============ 主体：左行动 / 中场景 / 右面板 ============ -->
+  <!-- ============ 主体：行动 / 视图切换 / 场景与面板共用舞台 ============ -->
   <div class="layout">
     <aside class="actions-col">
       <div class="col-title"><span>行 动</span><i></i></div>
@@ -64,43 +64,47 @@
       </button>
     </aside>
 
-    <main class="center-col">
-      <!-- 场景舞台：大图 + 立绘 + 场景信息 -->
-      <section class="scene" id="scene">
-        <div class="scene-art" id="sceneArt" aria-hidden="true"></div>
-        <div class="scene-haze" aria-hidden="true"></div>
-        <div class="hero-figure" id="heroFigure" aria-hidden="true"></div>
-        <div class="scene-bloom" aria-hidden="true"></div>
+    <!-- 常驻视图切换：场景 / 属性 / 背包 … -->
+    <nav class="view-tabs" id="viewTabs"></nav>
 
-        <div class="scene-info">
-          <div class="scene-head">
-            <span class="scene-tag" id="sceneTag">青云山</span>
-            <span class="scene-sub" id="sceneSub">炼气一层 · 初入仙途</span>
+    <div class="stage">
+      <main class="center-col view-scene-pane">
+        <!-- 场景舞台：大图 + 立绘 + 场景信息 -->
+        <section class="scene" id="scene">
+          <div class="scene-art" id="sceneArt" aria-hidden="true"></div>
+          <div class="scene-haze" aria-hidden="true"></div>
+          <div class="hero-figure" id="heroFigure" aria-hidden="true"></div>
+          <div class="scene-bloom" aria-hidden="true"></div>
+
+          <div class="scene-info">
+            <div class="scene-head">
+              <span class="scene-tag" id="sceneTag">青云山</span>
+              <span class="scene-sub" id="sceneSub">炼气一层 · 初入仙途</span>
+            </div>
+            <p class="scene-desc" id="sceneDesc">青云宗所在的灵山，山脚灵气稀薄，却是修仙者的起点。</p>
+            <div class="scene-progress">
+              <span>区域探索</span>
+              <div class="bar bar-region"><i id="regionBar" style="width:0%"></i></div>
+              <em id="regionText">0%</em>
+            </div>
           </div>
-          <p class="scene-desc" id="sceneDesc">青云宗所在的灵山，山脚灵气稀薄，却是修仙者的起点。</p>
-          <div class="scene-progress">
-            <span>区域探索</span>
-            <div class="bar bar-region"><i id="regionBar" style="width:0%"></i></div>
-            <em id="regionText">0%</em>
+        </section>
+
+        <!-- 行记浮层 -->
+        <section class="log-wrap">
+          <div class="log-head">
+            <span>📜</span>
+            <em id="logCount">0</em>
+            <button id="btnClearLog" title="清空行记">✕</button>
           </div>
-        </div>
-      </section>
+          <div class="log-list" id="logList"></div>
+        </section>
+      </main>
 
-      <!-- 行记浮层 -->
-      <section class="log-wrap">
-        <div class="log-head">
-          <span>📜</span>
-          <em id="logCount">0</em>
-          <button id="btnClearLog" title="清空行记">✕</button>
-        </div>
-        <div class="log-list" id="logList"></div>
-      </section>
-    </main>
-
-    <aside class="panel-col">
-      <div class="panel-tabs" id="panelTabs"></div>
-      <div class="panel-body" id="panelBody"></div>
-    </aside>
+      <aside class="panel-col view-panel-pane">
+        <div class="panel-body" id="panelBody"></div>
+      </aside>
+    </div>
   </div>
 
   <footer class="bottombar">

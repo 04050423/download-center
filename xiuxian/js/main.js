@@ -93,6 +93,7 @@
   let started = false;
   let actionLock = false;
   let currentTab = 'attr';
+  let currentView = 'scene'; // 'scene' | 'panel'
   let battle = null;
   let battleBusy = false;
   let rerollLeft = 3;
@@ -369,14 +370,34 @@
     requestAnimationFrame(function () { list.scrollTop = list.scrollHeight; });
   }
 
+  const VIEWS = [{ id: 'scene', name: '🏞', title: '场景' }].concat(TABS.map(function (t) {
+    return { id: t.id, name: t.name };
+  }));
+
   function renderTabs() {
-    $('panelTabs').innerHTML = TABS.map(function (t) {
-      return '<button data-tab="' + t.id + '" class="' + (t.id === currentTab ? 'on' : '') + '">' + t.name + '</button>';
+    $('viewTabs').innerHTML = VIEWS.map(function (v) {
+      const on = (v.id === 'scene' && currentView === 'scene') || (v.id === currentTab && currentView === 'panel');
+      return '<button data-view="' + v.id + '" class="' + (on ? 'on' : '') + '"' +
+        (v.title ? ' title="' + v.title + '"' : '') + '>' + v.name + '</button>';
     }).join('');
   }
 
-  function renderPanel() {
+  function switchView(id) {
+    if (id === 'scene') {
+      currentView = 'scene';
+      document.body.classList.add('view-scene');
+      document.body.classList.remove('view-panel');
+    } else {
+      currentView = 'panel';
+      currentTab = id;
+      document.body.classList.add('view-panel');
+      document.body.classList.remove('view-scene');
+    }
     renderTabs();
+    if (currentView === 'panel') renderPanel();
+  }
+
+  function renderPanel() {
     const fn = {
       attr: paneAttr, bag: paneBag, tech: paneTech, equip: paneEquip,
       craft: paneCraft, sect: paneSect, quest: paneQuest, shop: paneShop
@@ -582,7 +603,8 @@
     renderTop();
     renderScene();
     renderLog();
-    renderPanel();
+    renderTabs();
+    if (currentView === 'panel') renderPanel();
   }
 
   /* ============================================================
@@ -596,10 +618,10 @@
 
   function runAction(id) {
     if (!guard()) return;
-    // 纯界面类行动
-    if (id === 'shop') { currentTab = 'shop'; renderPanel(); return; }
-    if (id === 'alchemy' || id === 'forge') { currentTab = 'craft'; renderPanel(); return; }
-    if (id === 'quest') { currentTab = 'quest'; renderPanel(); return; }
+    // 纯界面类行动：切到对应面板视图
+    if (id === 'shop') { switchView('shop'); return; }
+    if (id === 'alchemy' || id === 'forge') { switchView('craft'); return; }
+    if (id === 'quest') { switchView('quest'); return; }
 
     // 历练 / 探索：逐日推进结束后才进入战斗
     if (id === 'hunt' || id === 'explore') { runHuntAction(id); return; }
@@ -1294,12 +1316,11 @@
       saveGame(); renderAll(); closeMask('mapMask'); toast('已抵达 ' + b.dataset.travel);
     });
 
-    // 右侧面板
-    $('panelTabs').addEventListener('click', function (e) {
-      const b = e.target.closest('[data-tab]');
+    // 顶部常驻视图切换
+    $('viewTabs').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-view]');
       if (!b) return;
-      currentTab = b.dataset.tab;
-      renderPanel();
+      switchView(b.dataset.view);
     });
     $('panelBody').addEventListener('click', function (e) {
       const b = e.target.closest('[data-act]');
