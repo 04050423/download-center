@@ -28,6 +28,21 @@
     4: ['疗伤诀'], 5: ['御剑术'], 6: ['五雷正法'], 7: ['疗伤诀']
   };
 
+  /* 所有耗时行动共用一套逐日推进演出 */
+  const TIME_FLOW = {
+    meditate:    { days: 3, theme: 'meditate', seal: '闭', title: '闭 关 三 日', hint: '灵气运转，静心吐纳…' },
+    herb:        { days: 1, theme: 'herb',     seal: '采', title: '踏 山 采 药', hint: '循着灵气，寻访药草…' },
+    mine:        { days: 1, theme: 'mine',     seal: '矿', title: '凿 山 取 矿', hint: '铁锤落下，石屑纷飞…' },
+    rest:        { days: 1, theme: 'rest',     seal: '息', title: '调 息 一 日', hint: '静养气血，缓缓回复…' },
+    hunt:        { days: 3, theme: 'hunt',     seal: '历', title: '外 出 历 练', hint: '穿行山野，寻访妖踪…' },
+    explore:     { days: 7, theme: 'explore',  seal: '秘', title: '深 入 秘 境', hint: '机关重重，步步谨慎…' },
+    alchemy:     { days: 1, theme: 'craft',    seal: '丹', title: '开 炉 炼 丹', hint: '火候渐起，静待丹成…' },
+    forge:       { days: 2, theme: 'craft',    seal: '器', title: '淬 炼 法 器', hint: '炉火不熄，反复捶打…' },
+    enhance:     { days: 2, theme: 'craft',    seal: '锻', title: '强 化 法 宝', hint: '灵力注入，细细打磨…' },
+    breakthrough:{ days: 1, theme: 'break',    seal: '破', title: '静 心 突 破', hint: '凝神聚气，冲击关隘…' },
+    tribulation: { days: 7, theme: 'trib',     seal: '劫', title: '渡 劫 七 日', hint: '天云汇聚，静候雷来…' }
+  };
+
   /* 图像版：区域 -> 场景大图 */
   const REGION_ART = {
     '青云山': 'scene-qingyun.webp',
@@ -586,14 +601,10 @@
     if (id === 'alchemy' || id === 'forge') { currentTab = 'craft'; renderPanel(); return; }
     if (id === 'quest') { currentTab = 'quest'; renderPanel(); return; }
 
-    if (id === 'hunt' || id === 'explore') {
-      const r = E.hunt(id === 'explore');
-      saveGame();
-      renderAll();
-      startBattle(r.enemy, id === 'explore' ? '秘境' : '历练');
-      return;
-    }
+    // 历练 / 探索：逐日推进结束后才进入战斗
+    if (id === 'hunt' || id === 'explore') { runHuntAction(id); return; }
 
+    const cfg = TIME_FLOW[id];
     actionLock = true;
     A.resetSkip();
     A.lock();
@@ -605,15 +616,21 @@
         else if (id === 'herb' || id === 'mine') res = E.gather(id);
         else if (id === 'rest') res = doRest();
         else res = { ok: false };
+
         E.checkEnding();
         saveGame();
         syncSpeedUI(A.speed);
-        if (id === 'meditate') {
-          // 打坐：先逐日推进时间，走完三日再显示修为
-          await playMeditation(startTotal, res);
+
+        if (cfg && cfg.days > 0) {
+          let result = '';
+          if (id === 'meditate') result = '修为 +' + res.gain;
+          else if (id === 'rest') result = '气血充盈';
+          else if (res && res.qty) result = '+' + res.qty + ' ' + res.item;
+          await playDayFlow(startTotal, cfg.days, Object.assign({}, cfg, { result: result }));
         }
+
         renderAll();
-        if (id !== 'meditate') await playActionAnim(id, res);
+        if (id === 'meditate') A.gatherParticles($('scene'));
         await afterAction(id, res);
       } catch (e) {
         console.error('[action]', e);
@@ -622,6 +639,36 @@
         actionLock = false;
         A.unlock();
         renderAll();
+      }
+    });
+  }
+
+  /* 历练 / 探索：时间走完，再开战斗 */
+  function runHuntAction(id) {
+    const cfg = TIME_FLOW[id];
+    actionLock = true;
+    A.resetSkip();
+    A.lock();
+    let r = null;
+    A.enqueue(async function () {
+      const startTotal = E.state.date.totalDays;
+      try {
+        r = E.hunt(id === 'explore');
+        E.checkEnding();
+        saveGame();
+        syncSpeedUI(A.speed);
+        await playDayFlow(startTotal, cfg.days, cfg);
+        renderAll();
+      } catch (e) {
+        console.error('[hunt]', e);
+        toast('行动出错，请查看控制台');
+      } finally {
+        actionLock = false;
+        A.unlock();
+        renderAll();
+        const ending = E.checkEnding();
+        if (ending) showEnding(ending);
+        else if (r && r.enemy) startBattle(r.enemy, id === 'explore' ? '秘境' : '历练');
       }
     });
   }
@@ -647,54 +694,49 @@
     return { year: year, month: month, day: day, text: '第' + year + '年' + month + '月' + day + '日' };
   }
 
-  /* 闭关逐日推进：时间一天天走，走完才给经验 */
-  async function playMeditation(startTotal, res) {
+  /* 通用逐日推进：时间一天天走，走完才显示结算结果 */
+  async function playDayFlow(startTotal, days, opts) {
+    opts = opts || {};
+    days = Math.max(1, days || 1);
     const wrap = document.createElement('div');
-    wrap.className = 'meditation-wrap';
+    wrap.className = 'time-flow time-' + (opts.theme || 'meditate');
+    const dots = new Array(days).fill('<i></i>').join('');
     wrap.innerHTML =
       '<div class="med-halo"></div>' +
-      '<div class="med-seal">闭</div>' +
-      '<div class="med-title">闭 关 三 日</div>' +
-      '<div class="med-date" id="medDate"></div>' +
-      '<div class="med-dots" id="medDots"><i></i><i></i><i></i></div>' +
-      '<div class="med-hint">灵气运转，静心吐纳…</div>';
+      '<button class="time-skip" type="button">跳过 ›</button>' +
+      '<div class="med-seal">' + esc(opts.seal || '时') + '</div>' +
+      '<div class="med-title">' + esc(opts.title || '时 光 推 进') + '</div>' +
+      '<div class="med-date"></div>' +
+      '<div class="med-dots">' + dots + '</div>' +
+      '<div class="med-hint">' + esc(opts.hint || '岁月流转…') + '</div>';
     document.body.appendChild(wrap);
+    wrap.querySelector('.time-skip').addEventListener('click', function () { A.requestSkip(); });
     await A.fadeIn(wrap, 320);
 
-    const dateEl = wrap.querySelector('#medDate');
-    const dots = wrap.querySelectorAll('#medDots i');
-    // 时间一天一天推进：第 1/2/3 天
-    for (let d = 1; d <= 3; d++) {
+    const dateEl = wrap.querySelector('.med-date');
+    const dotEls = wrap.querySelectorAll('.med-dots i');
+    const step = days >= 7 ? 360 : (days >= 3 ? 560 : 620);
+    for (let d = 1; d <= days; d++) {
       const label = dateLabel(startTotal + d);
       dateEl.textContent = label.text;
       dateEl.classList.remove('tick');
       void dateEl.offsetWidth;
       dateEl.classList.add('tick');
-      if (dots[d - 1]) dots[d - 1].classList.add('on');
-      if (!A.skipRequested) await A.waitSkippable(650);
+      if (dotEls[d - 1]) dotEls[d - 1].classList.add('on');
+      if (!A.skipRequested) await A.waitSkippable(step);
     }
-    // 三日后才显示经验
-    const gain = document.createElement('div');
-    gain.className = 'med-gain';
-    gain.textContent = '修为 +' + res.gain;
-    wrap.appendChild(gain);
-    A.gatherParticles(wrap);
-    await A.fadeIn(gain, 280);
-    if (!A.skipRequested) await A.waitSkippable(520);
+
+    if (opts.result) {
+      const gain = document.createElement('div');
+      gain.className = 'time-gain' + (opts.bad ? ' bad' : '');
+      gain.textContent = opts.result;
+      wrap.appendChild(gain);
+      A.gatherParticles(wrap.querySelector('.med-seal'));
+      await A.fadeIn(gain, 280);
+      if (!A.skipRequested) await A.waitSkippable(500);
+    }
     await A.fadeOut(wrap, 260);
     wrap.remove();
-  }
-
-  async function playActionAnim(id, res) {
-    const scene = $('scene');
-    if (id === 'meditate') {
-      // 经验展示已并入 playMeditation，这里只补粒子
-      A.gatherParticles(scene);
-    } else if (id === 'herb' || id === 'mine') {
-      await A.floatText(scene, '+' + res.qty + ' ' + res.item, '#7ad19a');
-    } else if (id === 'rest') {
-      await A.floatText(scene, '气血充盈', '#7ad19a');
-    }
   }
 
   async function afterAction(id, res) {
@@ -709,6 +751,11 @@
    * ============================================================ */
   function panelAction(act, id, idx, slot) {
     if (!guard()) return;
+    // 炼丹 / 炼器 / 强化：耗时行动统一逐日推进
+    if (act === 'alchemy' || act === 'forge' || act === 'enhance') {
+      runTimedCraft(act, id, slot);
+      return;
+    }
     const p = E.state.player;
     let r = null;
     if (act === 'use') r = E.usePill(id);
@@ -741,15 +788,6 @@
       E.log('参悟《' + p.mainTechnique + '》，功法层级提升至 ' + p.techLevel + '。', 'gain');
       r = { ok: true };
       toast('参悟成功');
-    } else if (act === 'enhance') r = E.enhance(slot);
-    else if (act === 'alchemy' || act === 'forge') {
-      r = act === 'alchemy' ? E.alchemy(id) : E.forge(id);
-      if (r.ok) {
-        A.enqueue(function () {
-          if (r.success) return A.banner('炼制成功 · ' + id, '#e8c46a');
-          return r.blast ? (A.flash('#8b1a1a', 240), A.banner('炸炉', '#c86a6a')) : A.banner('炼制失败', '#c86a6a');
-        });
-      }
     } else if (act === 'buy') r = E.buy(id, 1);
     else if (act === 'sell') r = E.sell(id, 1);
     else if (act === 'claim') r = E.completeQuest(idx);
@@ -764,6 +802,53 @@
     }
     if (r && r.ok === false && r.reason) { toast(r.reason); return; }
     if (r && r.ok !== false) { learnTechniqueItems(); saveGame(); renderAll(); }
+  }
+
+  /* 炼丹 / 炼器 / 强化：先走完时间，再展示结果 */
+  function runTimedCraft(act, id, slot) {
+    const cfg = TIME_FLOW[act];
+    actionLock = true;
+    A.resetSkip();
+    A.lock();
+    A.enqueue(async function () {
+      const startTotal = E.state.date.totalDays;
+      let r = null;
+      try {
+        if (act === 'alchemy') r = E.alchemy(id);
+        else if (act === 'forge') r = E.forge(id);
+        else r = E.enhance(slot);
+
+        if (r && r.ok === false) { toast(r.reason || '无法执行'); return; }
+
+        E.checkEnding();
+        saveGame();
+        syncSpeedUI(A.speed);
+
+        let result;
+        if (act === 'enhance') result = r.success ? '强化 +' + r.level : '强化未成';
+        else result = r.success ? '炼制成功' : (r.blast ? '炸炉' : '炼制失败');
+        await playDayFlow(startTotal, cfg.days, Object.assign({}, cfg, { result: result, bad: !r.success }));
+
+        learnTechniqueItems();
+        saveGame();
+        renderAll();
+        if (act === 'enhance') {
+          if (!r.success) A.banner('强化失败', '#c86a6a');
+        } else if (r.success) {
+          A.banner('炼制成功 · ' + id, '#e8c46a');
+        } else if (r.blast) {
+          A.flash('#8b1a1a', 240);
+          A.banner('炸炉', '#c86a6a');
+        }
+      } catch (e) {
+        console.error('[craft]', e);
+        toast('行动出错，请查看控制台');
+      } finally {
+        actionLock = false;
+        A.unlock();
+        renderAll();
+      }
+    });
   }
 
   function learnTechniqueItems() {
@@ -814,13 +899,23 @@
 
   function performBreakthrough(usePill) {
     if (!guard()) return;
-    const res = E.breakthrough(usePill);
-    E.checkEnding();
-    saveGame();
-    renderAll();
-    actionLock = true; A.resetSkip(); A.lock();
+    const isTrib = E.state.player.realmTier === 8;
+    const cfg = isTrib ? TIME_FLOW.tribulation : TIME_FLOW.breakthrough;
+    actionLock = true;
+    A.resetSkip();
+    A.lock();
     A.enqueue(async function () {
+      const startTotal = E.state.date.totalDays;
       try {
+        const res = E.breakthrough(usePill);
+        E.checkEnding();
+        saveGame();
+        syncSpeedUI(A.speed);
+
+        // 突破 / 渡劫也要先把时间走完，再揭示成败
+        await playDayFlow(startTotal, cfg.days, cfg);
+        renderAll();
+
         if (res.isTrib) {
           await A.tribulation(res.success, 5);
         } else if (res.isBig) {
@@ -830,6 +925,7 @@
         } else {
           await A.banner('突破失败', '#c86a6a', '道基受损');
         }
+
         if (res.success && res.isBig) {
           const p = E.state.player;
           const unlock = SKILL_UNLOCK[p.realmTier] || [];

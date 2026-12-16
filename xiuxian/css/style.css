@@ -879,49 +879,71 @@ body.prestart .app { opacity: 0; }
 .st-name { font-size: 9px; color: var(--txt-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* ============================================================
- * 闭关逐日推进浮层
+ * 逐日推进浮层（打坐 / 采集 / 历练 / 炼制 / 突破通用）
  * ============================================================ */
-.meditation-wrap {
+.meditation-wrap, .time-flow {
+  --flow-glow: rgba(179, 154, 224, .3);
+  --flow-title: var(--gold-2);
+  --flow-date: var(--cyan);
   position: fixed; inset: 0; z-index: 1350;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 18px; pointer-events: none;
+  gap: 18px; pointer-events: auto;
   background: radial-gradient(circle at 50% 45%, rgba(20, 32, 58, .92), rgba(6, 11, 24, .97) 70%);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   opacity: 0;
 }
+.time-herb { --flow-glow: rgba(122, 209, 154, .32); --flow-title: #8ee0a6; }
+.time-mine { --flow-glow: rgba(224, 173, 106, .3); --flow-title: #e8b878; }
+.time-rest { --flow-glow: rgba(127, 212, 221, .28); --flow-title: #9fe3ea; }
+.time-hunt { --flow-glow: rgba(229, 122, 125, .3); --flow-title: #eda4a6; --flow-date: #f0b3b5; }
+.time-explore { --flow-glow: rgba(179, 154, 224, .34); --flow-title: #c9b0f0; --flow-date: #c9b0f0; }
+.time-craft { --flow-glow: rgba(232, 196, 106, .3); --flow-title: var(--gold-2); }
+.time-break, .time-trib { --flow-glow: rgba(232, 196, 106, .42); --flow-title: #ffd97a; --flow-date: #ffd97a; }
+.time-skip {
+  position: absolute; top: 22px; right: 26px; padding: 7px 14px;
+  border-radius: 999px; border: 1px solid var(--line-gold);
+  background: rgba(255, 255, 255, .06); color: var(--gold-2);
+  font-size: 12px; letter-spacing: 1px; cursor: pointer;
+  transition: background .25s, transform .25s;
+}
+.time-skip:hover { background: rgba(232, 196, 106, .18); transform: translateY(-1px); }
 .med-halo {
   position: absolute; left: 50%; top: 46%; width: 420px; height: 420px;
   margin: -210px 0 0 -210px; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(179, 154, 224, .28), rgba(179, 154, 224, .05) 45%, transparent 68%);
+  background: radial-gradient(circle, var(--flow-glow), rgba(255, 255, 255, .02) 45%, transparent 68%);
   animation: medPulse 3.2s ease-in-out infinite;
 }
 @keyframes medPulse { 0%, 100% { transform: scale(.9); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
 .med-seal {
   width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%;
-  font-family: var(--font-serif); font-size: 52px; color: var(--gold-2);
-  border: 1px solid var(--line-gold); background: radial-gradient(circle, rgba(232, 196, 106, .16), transparent 70%);
-  box-shadow: 0 0 50px rgba(179, 154, 224, .3);
+  font-family: var(--font-serif); font-size: 52px; color: var(--flow-title);
+  border: 1px solid var(--line-gold); background: radial-gradient(circle, var(--flow-glow), transparent 70%);
+  box-shadow: 0 0 50px var(--flow-glow);
   animation: medFloat 4s ease-in-out infinite;
 }
 @keyframes medFloat { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-10px) rotate(3deg); } }
-.med-title { font-family: var(--font-serif); font-size: 28px; letter-spacing: 10px; color: var(--gold-2); text-shadow: 0 0 24px rgba(232, 196, 106, .35); }
+.med-title {
+  font-family: var(--font-serif); font-size: 28px; letter-spacing: 10px;
+  color: var(--flow-title); text-shadow: 0 0 24px var(--flow-glow);
+}
 .med-date {
-  font-family: var(--font-serif); font-size: 20px; letter-spacing: 4px; color: var(--cyan);
-  min-height: 30px; text-shadow: 0 0 18px rgba(127, 212, 221, .4);
+  font-family: var(--font-serif); font-size: 20px; letter-spacing: 4px; color: var(--flow-date);
+  min-height: 30px; text-shadow: 0 0 18px var(--flow-glow);
 }
 .med-date.tick { animation: medTick .5s cubic-bezier(.22, 1, .36, 1); }
 @keyframes medTick { from { opacity: 0; transform: translateY(14px) scale(.9); } to { opacity: 1; transform: none; } }
-.med-dots { display: flex; gap: 14px; }
+.med-dots { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 340px; }
 .med-dots i {
-  width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-gold);
+  width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line-gold);
   background: rgba(255, 255, 255, .05); transition: background .35s, box-shadow .35s, transform .35s;
 }
-.med-dots i.on { background: var(--gold); box-shadow: 0 0 16px rgba(232, 196, 106, .7); transform: scale(1.25); }
+.med-dots i.on { background: var(--gold); box-shadow: 0 0 16px var(--flow-glow); transform: scale(1.25); }
 .med-hint { font-size: 12px; color: var(--txt-3); letter-spacing: 2px; }
-.med-gain {
+.med-gain, .time-gain {
   margin-top: 8px; font-family: var(--font-serif); font-size: 34px; font-weight: bold;
-  color: var(--purple); text-shadow: 0 0 26px rgba(179, 154, 224, .6); opacity: 0;
+  color: var(--flow-title); text-shadow: 0 0 26px var(--flow-glow); opacity: 0;
 }
+.time-gain.bad { color: #e58a8a; text-shadow: 0 0 26px rgba(229, 122, 125, .55); }
 
 /* ================= 自适应 ================= */
 @media (max-width: 1180px) {
